@@ -425,3 +425,8 @@ body { display: flex; flex-direction: column; min-height: 100dvh; }
   .club-backdrop { display: none; }
   .page-scene { padding-top: 0; }
 }
+
+.gold-adjustment { max-width: 42rem; }
+.gold-limit { margin: 0 0 var(--space-5); }
+.gold-adjustment .field-short { max-width: none; }
+.gold-adjustment input[type="number"] { max-width: 12rem; }

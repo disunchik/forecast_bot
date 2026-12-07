@@ -26,6 +26,27 @@ class PredictionWorkflowTest < ApplicationSystemTestCase
     JS
   end
 
+  test "admin corrects an excessive withdrawal on mobile without losing its reason" do
+    fund(amount: 3)
+    login(@admin)
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 320, height: 800, deviceScaleFactor: 1, mobile: false)
+    visit admin_user_path(@user)
+    assert_text "Доступно для списания: 3 ЗБ"
+    fill_in "Сумма, ЗБ", with: -4
+    fill_in "Причина корректировки", with: "Исправление"
+    click_button "Применить"
+    assert_selector "#amount:invalid"
+    assert_field "Причина корректировки", with: "Исправление"
+    assert_equal 3, @user.gold_points_balance(@season)
+    assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth")
+    fill_in "Сумма, ЗБ", with: -3
+    click_button "Применить"
+    assert_text "Доступно для списания: 0 ЗБ"
+    assert_equal 0, @user.gold_points_balance(@season)
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
   test "mobile user submits edits and views full saved forecast" do
     page.current_window.resize_to(390, 844)
     login(@user)

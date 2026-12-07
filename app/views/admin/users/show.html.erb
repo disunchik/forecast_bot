@@ -10,16 +10,27 @@
   <div class="metric"><div class="metric-label">ЗБ</div><div class="stat"><%= @user.gold_points_balance(active_season) %></div></div>
 </div>
 
-<h2 class="section-heading">Ручная операция ЗБ</h2>
-<div class="card">
-  <%= form_with url: admin_user_gold_point_transactions_path(@user) do |f| %>
-    <div class="grid-2">
-      <div class="field"><%= label_tag :amount, "Сумма (+ или -)" %><%= number_field_tag :amount, nil, required: true %></div>
-      <div class="field"><%= label_tag :note, "Причина" %><%= text_field_tag :note, nil, required: true %></div>
-    </div>
-    <%= f.submit "Добавить операцию" %>
-  <% end %>
-</div>
+<section aria-labelledby="gold-adjustment">
+  <h2 class="section-heading" id="gold-adjustment">Корректировка ЗБ</h2>
+  <div class="card gold-adjustment">
+    <% if active_season %>
+      <% reserved = @user.reserved_gold_points(active_season) %>
+      <% available = [ @user.gold_points_balance(active_season) - reserved, 0 ].max %>
+      <p class="gold-limit" id="gold-limit"><strong>Доступно для списания: <%= available %> ЗБ</strong><% if reserved.positive? %><br>В резерве по прогнозам: <%= reserved %> ЗБ<% end %></p>
+      <%= form_with url: admin_user_gold_point_transactions_path(@user) do |f| %>
+        <div class="field field-short">
+          <%= label_tag :amount, "Сумма, ЗБ" %>
+          <%= number_field_tag :amount, nil, min: -available, step: 1, required: true, aria: { describedby: "gold-limit gold-sign" } %>
+          <p class="muted" id="gold-sign">Для списания введите число с минусом, для начисления — положительное.</p>
+        </div>
+        <div class="field"><%= label_tag :note, "Причина корректировки" %><%= text_field_tag :note, nil, required: true %></div>
+        <%= f.submit "Применить", data: { turbo_submits_with: "Сохраняем…" } %>
+      <% end %>
+    <% else %>
+      <p>Для корректировки ЗБ нужен активный сезон.</p>
+    <% end %>
+  </div>
+</section>
 
 <%= render "achievement_history" %>
 
