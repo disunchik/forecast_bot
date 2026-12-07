@@ -24,7 +24,7 @@
           <p class="muted" id="gold-sign">Для списания введите число с минусом, для начисления — положительное.</p>
         </div>
         <div class="field"><%= label_tag :note, "Причина корректировки" %><%= text_field_tag :note, nil, required: true %></div>
-        <%= f.submit "Применить корректировку", data: { turbo_submits_with: "Сохраняем…" } %>
+        <%= f.submit "Применить", data: { turbo_submits_with: "Сохраняем…" } %>
       <% end %>
     <% else %>
       <p>Для корректировки ЗБ нужен активный сезон.</p>

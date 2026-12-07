@@ -34,13 +34,13 @@ class PredictionWorkflowTest < ApplicationSystemTestCase
     assert_text "Доступно для списания: 3 ЗБ"
     fill_in "Сумма, ЗБ", with: -4
     fill_in "Причина корректировки", with: "Исправление"
-    click_button "Применить корректировку"
+    click_button "Применить"
     assert_selector "#amount:invalid"
     assert_field "Причина корректировки", with: "Исправление"
     assert_equal 3, @user.gold_points_balance(@season)
     assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth")
     fill_in "Сумма, ЗБ", with: -3
-    click_button "Применить корректировку"
+    click_button "Применить"
     assert_text "Доступно для списания: 0 ЗБ"
     assert_equal 0, @user.gold_points_balance(@season)
   ensure
