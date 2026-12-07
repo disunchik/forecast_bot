@@ -10,7 +10,11 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 
   # Give each test a fresh browser profile. Chrome 158 rejects Capybara's
   # wildcard origin when it tries to clear storage in a reused profile.
-  teardown { Capybara.current_session.quit }
+  def after_teardown
+    Capybara.current_session.quit
+  ensure
+    super
+  end
 
   # Fixture passwords can trigger a native Chrome leak warning that captures
   # clicks outside the DOM. This preference only affects the isolated test profile.
