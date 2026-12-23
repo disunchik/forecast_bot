@@ -68,7 +68,9 @@ class ForecastsController < ApplicationController
     def prepare_form
       @players = Player.active
       @limits = PlayerLimitsService.new(user: current_user, match: @match, forecast: @forecast)
-      @available_gold = current_user.available_gold_points(@match.season) + (@forecast.persisted? ? @forecast.gold_points_stake : 0)
+      # After validation fails, the form still carries the attempted stake.
+      reserved_here = @forecast.persisted? ? @forecast.gold_points_stake_in_database : 0
+      @available_gold = current_user.available_gold_points(@match.season) + reserved_here
       @selected_scorer_ids ||= @forecast.scorer_ids
       @selected_assist_ids ||= @forecast.assist_player_ids
       @selected_no_assist = @forecast.predicts_no_assist? if @selected_no_assist.nil?

@@ -280,6 +280,28 @@ class ApplicationWorkflowsTest < ActionDispatch::IntegrationTest
     assert_no_match(/gold_points_stake|gold_points_balance|password_digest/, response.body)
   end
 
+  test "failed edits keep the original stake available for the retry and preserve other reservations" do
+    fund(amount: 10)
+    forecast = make_forecast(gold_points_stake: 3)
+    make_forecast(match: make_match, gold_points_stake: 2)
+    sign_in_as(@user)
+
+    [ 0, 9 ].each do |attempt|
+      patch match_forecast_path(@match, forecast), params: {
+        forecast: forecast_attributes(gold_points_stake: attempt, halftime_roma: 1)
+      }
+      assert_response :unprocessable_entity
+      assert_select "input[name='forecast[gold_points_stake]'][max='8'][value='#{attempt}']"
+      assert_equal 3, forecast.reload.gold_points_stake
+      assert_equal 5, @user.available_gold_points(@season)
+    end
+
+    patch match_forecast_path(@match, forecast), params: { forecast: forecast_attributes(gold_points_stake: 8) }
+    assert_redirected_to root_path
+    assert_equal 8, forecast.reload.gold_points_stake
+    assert_equal 0, @user.available_gold_points(@season)
+  end
+
   test "participants see only available gold and edit can reuse its own stake" do
     fund(amount: 10)
     forecast = make_forecast(gold_points_stake: 3)

@@ -1,0 +1,41 @@
+#!/usr/bin/env ruby
+# Development only. Each named sandbox owns a separate SQLite database and secret.
+require "fileutils"
+require "securerandom"
+require "rbconfig"
+
+abort "Демо доступно только в development." unless ENV.fetch("RAILS_ENV", "development") == "development"
+abort "Уберите DATABASE_URL из окружения перед запуском демо." if ENV.key?("DATABASE_URL")
+name = ARGV.shift || "first"
+abort "Запуск: bin/demo [имя из a-z, 0-9, _ или -]" unless ARGV.empty? && name.match?(/\A[a-z0-9_-]{1,32}\z/)
+port = Integer(ENV.fetch("PORT", "3000"), 10, exception: false)
+abort "Укажите PORT от 1024 до 65535." unless port&.between?(1024, 65535)
+
+Dir.chdir(File.expand_path("..", __dir__))
+File.umask(0o077)
+root = File.expand_path("storage/demo-#{name}")
+database = File.join(root, "development.sqlite3")
+key = File.join(root, "secret")
+info = File.join(root, "accounts.txt")
+abort "Нужен обычный каталог внутри storage." if File.symlink?("storage") || File.symlink?(root)
+fresh = !File.exist?(root)
+if fresh
+  Dir.mkdir(root, 0o700)
+  File.write(key, SecureRandom.hex(64))
+elsif ![ key, database, info ].all? { |file| File.file?(file) && !File.symlink?(file) && File.size?(file) }
+  abort "Неполная демобаза. Файлы сохранены. Выберите новое имя, например bin/demo second."
+end
+
+ENV.update("RAILS_ENV" => "development", "RACK_ENV" => "development",
+           "DATABASE_URL" => "sqlite3:#{database}", "SECRET_KEY_BASE" => File.read(key),
+           "FORECAST_BACKUP_DIR" => File.join(Dir.home, "forecast-backups", "demo-#{name}"))
+%w[SMTP_ADDRESS SMTP_USERNAME SMTP_PASSWORD SMTP_PORT MAIL_FROM SOLID_QUEUE_IN_PUMA].each { |key| ENV.delete(key) }
+rails = [ RbConfig.ruby, "bin/rails" ]
+if fresh
+  system(*rails, "db:prepare", exception: true)
+  system(*rails, "runner", "script/demo.rb", exception: true)
+end
+puts "Демо #{name} · http://localhost:#{port} · учётные записи в #{info}"
+puts File.read(info) if fresh
+$stdout.flush
+exec(*rails, "server", "-b", "127.0.0.1", "-p", port.to_s, "-P", File.join(root, "server.pid"))
