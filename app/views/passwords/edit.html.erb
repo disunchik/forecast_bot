@@ -1,9 +1,21 @@
-<h1>Update your password</h1>
-
-<%= tag.div(flash[:alert], style: "color:red") if flash[:alert] %>
-
-<%= form_with url: password_path(params[:token]), method: :put do |form| %>
-  <%= form.password_field :password, required: true, autocomplete: "new-password", placeholder: "Enter new password", maxlength: 72 %><br>
-  <%= form.password_field :password_confirmation, required: true, autocomplete: "new-password", placeholder: "Repeat new password", maxlength: 72 %><br>
-  <%= form.submit "Save" %>
-<% end %>
+<% content_for :title, "Новый пароль — AS Roma" %>
+<div class="auth-panel">
+  <h1>Новый пароль</h1>
+  <% if @error %>
+    <div class="alert alert-error" role="alert" tabindex="-1" autofocus><%= @error %></div>
+  <% end %>
+  <%= form_with url: password_path(params[:token]), method: :put, data: { turbo: false } do |form| %>
+    <div class="field">
+      <%= form.label :password, "Новый пароль" %>
+      <%= form.password_field :password, required: true, minlength: 8, maxlength: 72, autocomplete: "new-password", autofocus: @error.blank?, aria: { describedby: "password-hint" } %>
+      <p class="muted" id="password-hint">Минимум 8 символов, максимум 72 байта.</p>
+    </div>
+    <div class="field">
+      <%= form.label :password_confirmation, "Повторите пароль" %>
+      <%= form.password_field :password_confirmation, required: true, maxlength: 72, autocomplete: "new-password" %>
+    </div>
+    <p>После смены пароля потребуется заново войти на всех устройствах.</p>
+    <%= form.submit "Сохранить пароль" %>
+  <% end %>
+  <p><%= link_to "Вернуться ко входу", new_session_path %></p>
+</div>

@@ -43,10 +43,15 @@ registry:
 env:
   secret:
     - RAILS_MASTER_KEY
+    - SMTP_USERNAME
+    - SMTP_PASSWORD
   clear:
     # Run the Solid Queue Supervisor inside the web server's Puma process to do jobs.
     # When you start using multiple servers, you should split out job processing to a dedicated machine.
     SOLID_QUEUE_IN_PUMA: true
+    SMTP_ADDRESS: <%= ENV.fetch("SMTP_ADDRESS").to_json %>
+    SMTP_PORT: <%= ENV.fetch("SMTP_PORT", "587").to_json %>
+    MAIL_FROM: <%= ENV.fetch("MAIL_FROM").to_json %>
     APP_HOST: <%= ENV.fetch("APP_HOST") %>
 
     # Set number of processes dedicated to Solid Queue (default: 1)
@@ -89,7 +94,7 @@ builder:
   #
   # # Pass arguments and secrets to the Docker build process
   # args:
-  #   RUBY_VERSION: ruby-4.0.6
+  #   RUBY_VERSION: ruby-4.0.10
   # secrets:
   #   - GITHUB_TOKEN
   #   - RAILS_MASTER_KEY

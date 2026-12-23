@@ -1,67 +1,94 @@
 require "test_helper"
 
 class PasswordsControllerTest < ActionDispatch::IntegrationTest
-  setup { @user = User.take }
+  setup { @user = users(:one) }
 
-  test "new" do
+  test "login links to recovery and a normalized address receives a working link in both formats" do
+    get new_session_path
+    assert_select "a[href=?]", new_password_path, text: "Забыли пароль?"
     get new_password_path
+    assert_select "input[type=email][required]"
+    assert_emails 1 do
+      post passwords_path, params: { email_address: " #{@user.email_address.upcase} " }
+    end
+    assert_redirected_to new_session_path
+    mail = ActionMailer::Base.deliveries.last
+    assert_equal [ @user.email_address ], mail.to
+    url = mail.text_part.decoded[%r{http://example.com/passwords/\S+/edit}]
+    assert url
+    assert_includes mail.html_part.decoded, url
+    get url
     assert_response :success
+    assert_equal "no-referrer", response.headers["Referrer-Policy"]
+    assert_select "input[type=password]", count: 2
   end
 
-  test "create" do
+  test "unknown and blank addresses give the same response without sending mail" do
     post passwords_path, params: { email_address: @user.email_address }
-    assert_enqueued_email_with PasswordsMailer, :reset, args: [ @user ]
-    assert_redirected_to new_session_path
-
-    follow_redirect!
-    assert_notice "reset instructions sent"
-  end
-
-  test "create for an unknown user redirects but sends no mail" do
-    post passwords_path, params: { email_address: "missing-user@example.com" }
-    assert_enqueued_emails 0
-    assert_redirected_to new_session_path
-
-    follow_redirect!
-    assert_notice "reset instructions sent"
-  end
-
-  test "edit" do
-    get edit_password_path(@user.password_reset_token)
-    assert_response :success
-  end
-
-  test "edit with invalid password reset token" do
-    get edit_password_path("invalid token")
-    assert_redirected_to new_password_path
-
-    follow_redirect!
-    assert_notice "reset link is invalid"
-  end
-
-  test "update" do
-    assert_changes -> { @user.reload.password_digest } do
-      put password_path(@user.password_reset_token), params: { password: "newpassword", password_confirmation: "newpassword" }
-      assert_redirected_to new_session_path
+    notice = flash[:notice]
+    assert notice.present?
+    assert_no_enqueued_emails do
+      [ "missing-user@example.com", "", nil ].each do |address|
+        post passwords_path, params: { email_address: address }
+        assert_redirected_to new_session_path
+        assert_equal notice, flash[:notice]
+      end
     end
-
-    follow_redirect!
-    assert_notice "Password has been reset"
   end
 
-  test "update with non matching passwords" do
+  test "expired and invalid links cannot open or change a password" do
     token = @user.password_reset_token
-    assert_no_changes -> { @user.reload.password_digest } do
-      put password_path(token), params: { password: "longpassword", password_confirmation: "differentpass" }
-      assert_redirected_to edit_password_path(token)
+    travel 16.minutes do
+      [ token, "invalid" ].each do |value|
+        get edit_password_path(value)
+        assert_redirected_to new_password_path
+        change_password(value)
+        assert_redirected_to new_password_path
+      end
+      assert @user.reload.authenticate("password")
     end
+  end
 
-    follow_redirect!
-    assert_notice "Passwords did not match"
+  test "changing email invalidates a link and prevents delayed mail going to the new address" do
+    token = @user.password_reset_token
+    post passwords_path, params: { email_address: @user.email_address }
+    assert_enqueued_emails 1
+    @user.update!(email_address: "new@example.org")
+    perform_enqueued_jobs
+    assert_empty ActionMailer::Base.deliveries
+    change_password(token)
+    assert_redirected_to new_password_path
+    assert @user.reload.authenticate("password")
+  end
+
+  test "reset ends all sessions and the link cannot be reused" do
+    2.times { @user.sessions.create! }
+    token = @user.password_reset_token
+    change_password(token)
+    assert_redirected_to new_session_path
+    assert @user.reload.authenticate("newpassword")
+    assert_empty @user.sessions
+    change_password(token, "changedagain")
+    assert_redirected_to new_password_path
+    assert @user.reload.authenticate("newpassword")
+  end
+
+  test "invalid submissions preserve sessions and allow retry on the same form" do
+    session = @user.sessions.create!
+    token = @user.password_reset_token
+    [ [ "", "" ], [ "short", "short" ], [ "я" * 37, "я" * 37 ], [ "longpassword", "different" ] ].each do |password, confirmation|
+      put password_path(token), params: { password: password, password_confirmation: confirmation }
+      assert_response :unprocessable_entity
+      assert_select "[role=alert][autofocus]"
+      assert Session.exists?(session.id)
+      assert @user.reload.authenticate("password")
+    end
+    change_password(token)
+    assert_redirected_to new_session_path
   end
 
   private
-    def assert_notice(text)
-      assert_select "div", /#{text}/
+    def change_password(token, password = "newpassword")
+      put password_path(token), params: { password: password, password_confirmation: password }
     end
 end

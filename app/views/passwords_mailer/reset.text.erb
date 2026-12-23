@@ -1,4 +1,6 @@
-You can reset your password on
-<%= edit_password_url(@user.password_reset_token) %>
+Вы запросили смену пароля на сайте прогнозистов AS Roma для аккаунта <%= @user.nickname %>.
 
-This link will expire in <%= distance_of_time_in_words(0, @user.password_reset_token_expires_in) %>.
+Задать новый пароль
+<%= @reset_url %>
+
+Ссылка действует 15 минут. Если вы не отправляли запрос, просто проигнорируйте письмо.

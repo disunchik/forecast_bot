@@ -5,6 +5,7 @@ require_relative "../support/roster_test_helper"
 class PredictionWorkflowTest < ApplicationSystemTestCase
   include DomainTestHelper
   include RosterTestHelper
+  include ActiveJob::TestHelper
   setup { setup_domain }
 
   def login(user)
@@ -26,6 +27,36 @@ class PredictionWorkflowTest < ApplicationSystemTestCase
       if (document.readyState === "complete") settled()
       else window.addEventListener("load", settled, { once: true })
     JS
+  end
+
+  test "mobile password reset from the login page through the delivered email" do
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 320, height: 800, deviceScaleFactor: 1, mobile: false)
+    visit new_session_path
+    click_link "Забыли пароль?"
+    fill_in "Email", with: @user.email_address
+    perform_enqueued_jobs do
+      click_button "Отправить ссылку"
+      assert_text "Если этот email привязан к аккаунту"
+    end
+    url = ActionMailer::Base.deliveries.last.text_part.decoded[%r{http://example.com/passwords/\S+/edit}]
+    visit URI(url).request_uri
+    fill_in "Новый пароль", with: "NewRoma2026"
+    fill_in "Повторите пароль", with: "WrongRoma2026"
+    click_button "Сохранить пароль"
+    assert_text "Пароли не совпадают"
+    assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth")
+    fill_in "Новый пароль", with: "NewRoma2026"
+    fill_in "Повторите пароль", with: "NewRoma2026"
+    click_button "Сохранить пароль"
+    assert_text "Пароль изменён"
+    fill_in "Никнейм", with: @user.nickname
+    fill_in "Пароль", with: "NewRoma2026"
+    click_button "Войти"
+    assert_current_path root_path
+    visit edit_profile_path
+    assert_no_selector "input[name*='notify_']"
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
   test "admin corrects an excessive withdrawal on mobile without losing its reason" do
