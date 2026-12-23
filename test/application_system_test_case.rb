@@ -7,6 +7,15 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   Capybara.default_max_wait_time = 5
 
   setup { page.current_window.resize_to(1280, 900) }
+
+  # Give each test a fresh browser profile. Chrome 158 rejects Capybara's
+  # wildcard origin when it tries to clear storage in a reused profile.
+  def after_teardown
+    Capybara.current_session.quit
+  ensure
+    super
+  end
+
   # Fixture passwords can trigger a native Chrome leak warning that captures
   # clicks outside the DOM. This preference only affects the isolated test profile.
   if ENV["SELENIUM_REMOTE_URL"]

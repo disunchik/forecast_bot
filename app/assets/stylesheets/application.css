@@ -460,3 +460,8 @@ body { display: flex; flex-direction: column; min-height: 100dvh; }
 @media (max-width: 380px) {
   .player-row { grid-template-columns: minmax(0, 1fr); }
 }
+
+.gold-adjustment { max-width: 42rem; }
+.gold-limit { margin: 0 0 var(--space-5); }
+.gold-adjustment .field-short { max-width: none; }
+.gold-adjustment input[type="number"] { max-width: 12rem; }
