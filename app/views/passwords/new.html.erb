@@ -1,8 +1,13 @@
-<h1>Forgot your password?</h1>
-
-<%= tag.div(flash[:alert], style: "color:red") if flash[:alert] %>
-
-<%= form_with url: passwords_path do |form| %>
-  <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "username", placeholder: "Enter your email address", value: params[:email_address] %><br>
-  <%= form.submit "Email reset instructions" %>
-<% end %>
+<% content_for :title, "Восстановление пароля — AS Roma" %>
+<div class="auth-panel">
+  <h1>Забыли пароль?</h1>
+  <p id="recovery-hint">Укажите email из профиля. Ссылка для смены пароля действует 15 минут.</p>
+  <%= form_with url: passwords_path, data: { turbo: false } do |form| %>
+    <div class="field">
+      <%= form.label :email_address, "Email" %>
+      <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "email", aria: { describedby: "recovery-hint" } %>
+    </div>
+    <%= form.submit "Отправить ссылку" %>
+  <% end %>
+  <p><%= link_to "Вернуться ко входу", new_session_path %></p>
+</div>

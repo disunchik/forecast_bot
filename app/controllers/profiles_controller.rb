@@ -41,6 +41,6 @@ class ProfilesController < ApplicationController
     end
 
     def profile_params
-      params.require(:user).permit(:email_address, :password, :password_confirmation, :notify_forecast_open, :notify_forecast_reminder, :notify_results, :notify_rewards)
+      params.require(:user).permit(:email_address, :password, :password_confirmation)
     end
 end

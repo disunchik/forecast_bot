@@ -1,5 +1,14 @@
 class User < ApplicationRecord
-  has_secure_password
+  has_secure_password reset_token: { expires_in: 15.minutes }
+
+  # Invalidate outstanding links and queued mail when the recipient changes.
+  generates_token_for :password_reset, expires_in: 15.minutes do
+    recovery_state
+  end
+
+  def recovery_state
+    Digest::SHA256.hexdigest([ password_salt, email_address ].to_json)
+  end
 
   has_many :sessions, dependent: :destroy
   has_many :forecasts, dependent: :destroy
