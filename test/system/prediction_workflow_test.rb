@@ -392,6 +392,14 @@ class PredictionWorkflowTest < ApplicationSystemTestCase
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
+  def open_saved_roster_preview
+    click_button "Посмотреть сохранённый состав"
+    # This POST replaces the entire document. Wait before reading its contents.
+    assert_current_path admin_preview_player_roster_import_path
+    wait_for_page_render
+    assert_selector ".player-import-intro strong", text: "Сохранённая копия"
+  end
+
   test "roster import offers dated fallback previews Russian names and applies atomically" do
     existing = Player.create!(name: "Миле Свилар")
     inactive = Player.create!(name: "Дэвис Васкес", active: false)
@@ -408,12 +416,12 @@ class PredictionWorkflowTest < ApplicationSystemTestCase
     [ [ 1280, 900 ], [ 768, 1024 ], [ 320, 844 ], [ 390, 844 ] ].each do |width, height|
       page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: height, deviceScaleFactor: 1, mobile: false)
       visit admin_new_player_roster_import_path
-      click_button "Посмотреть сохранённый состав"
-      assert_text "Сохранённая копия"
+      open_saved_roster_preview
       if width == 1280
         page.go_back
+        assert_current_path admin_new_player_roster_import_path
         assert_button "Посмотреть сохранённый состав", disabled: false
-        click_button "Посмотреть сохранённый состав"
+        open_saved_roster_preview
       end
       assert_selector ".player-import-row", count: 25
       within "#roster-devis-vasquez" do
