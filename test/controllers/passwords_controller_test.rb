@@ -19,7 +19,7 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     assert_includes mail.html_part.decoded, url
     get url
     assert_response :success
-    assert_equal "no-referrer", response.headers["Referrer-Policy"]
+    assert_equal "strict-origin", response.headers["Referrer-Policy"]
     assert_select "input[type=password]", count: 2
   end
 
@@ -79,6 +79,7 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     [ [ "", "" ], [ "short", "short" ], [ "я" * 37, "я" * 37 ], [ "longpassword", "different" ] ].each do |password, confirmation|
       put password_path(token), params: { password: password, password_confirmation: confirmation }
       assert_response :unprocessable_entity
+      assert_equal "strict-origin", response.headers["Referrer-Policy"]
       assert_select "[role=alert][autofocus]"
       assert Session.exists?(session.id)
       assert @user.reload.authenticate("password")
