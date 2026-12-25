@@ -30,6 +30,9 @@ class PredictionWorkflowTest < ApplicationSystemTestCase
   end
 
   test "mobile password reset from the login page through the delivered email" do
+    previous_protection = PasswordsController.allow_forgery_protection
+    PasswordsController.allow_forgery_protection = true
+    assert PasswordsController.forgery_protection_origin_check
     page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 320, height: 800, deviceScaleFactor: 1, mobile: false)
     visit new_session_path
     click_link "Забыли пароль?"
@@ -44,6 +47,7 @@ class PredictionWorkflowTest < ApplicationSystemTestCase
     fill_in "Повторите пароль", with: "WrongRoma2026"
     click_button "Сохранить пароль"
     assert_text "Пароли не совпадают"
+    assert_equal page.evaluate_script("location.origin") + "/", page.evaluate_script("document.referrer")
     assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth")
     fill_in "Новый пароль", with: "NewRoma2026"
     fill_in "Повторите пароль", with: "NewRoma2026"
@@ -56,6 +60,7 @@ class PredictionWorkflowTest < ApplicationSystemTestCase
     visit edit_profile_path
     assert_no_selector "input[name*='notify_']"
   ensure
+    PasswordsController.allow_forgery_protection = previous_protection
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 

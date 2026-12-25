@@ -52,7 +52,8 @@ class PasswordsController < ApplicationController
 
   private
     def set_user_by_token
-      response.headers["Referrer-Policy"] = "no-referrer"
+      # Keep the reset token out of Referer without turning the form's Origin into "null".
+      response.headers["Referrer-Policy"] = "strict-origin"
       @user = User.find_by_password_reset_token(params[:token])
       return true if @user && !@user.legacy_account? && @user.email_address.present?
 
