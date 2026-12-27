@@ -1,0 +1,95 @@
+ru:
+  support:
+    array:
+      words_connector: ", "
+      two_words_connector: " и "
+      last_word_connector: " и "
+  errors:
+    format: "%{attribute} %{message}"
+    messages:
+      blank: "— заполните поле"
+      present: "— оставьте поле пустым"
+      required: "— выберите значение"
+      taken: "— это значение уже используется"
+      invalid: "— проверьте значение"
+      inclusion: "— выберите допустимый вариант"
+      exclusion: "— это значение недоступно"
+      confirmation: "не совпадает с исходным значением"
+      not_a_number: "— введите число"
+      not_an_integer: "— введите целое число"
+      greater_than_or_equal_to: "— минимум %{count}"
+      less_than_or_equal_to: "— максимум %{count}"
+      greater_than: "— введите число больше %{count}"
+      less_than: "— введите число меньше %{count}"
+      other_than: "— значение не должно равняться %{count}"
+      too_short: "— минимум символов: %{count}"
+      too_long: "— максимум символов: %{count}"
+      password_too_long: "— максимум 72 байта"
+      record_invalid: "Проверьте данные. %{errors}"
+  activerecord:
+    errors:
+      messages:
+        record_invalid: "Проверьте данные. %{errors}"
+        taken: "— это значение уже используется"
+    attributes:
+      forecast: &scores
+        halftime_roma: "Голы Ромы в первом тайме"
+        halftime_opponent: "Голы соперника в первом тайме"
+        fulltime_roma: "Голы Ромы за матч"
+        fulltime_opponent: "Голы соперника за матч"
+        first_score: "Первый гол"
+        gold_points_stake: "Ставка"
+        submitted_at: "Время отправки"
+        match_id: "Прогноз на матч"
+        match: "Матч"
+        user: "Участник"
+        temporary_answer_text: "Ответ на вопрос"
+      match_result:
+        <<: *scores
+        goals: "Голы"
+      match:
+        forecast_number: "Номер матча"
+        kickoff_at: "Начало матча"
+        competition: "Турнир"
+        opponent: "Соперник"
+        season: "Сезон"
+        status: "Статус"
+        venue: "Поле"
+      user:
+        nickname: "Никнейм"
+        nickname_key: "Никнейм"
+        email_address: "Электронная почта"
+        password: "Пароль"
+        password_confirmation: "Подтверждение пароля"
+        role: "Роль"
+      player:
+        name: "Имя игрока"
+        roma_profile_key: "Профиль на сайте клуба"
+      season:
+        name: "Название сезона"
+      competition:
+        name: "Название турнира"
+      temporary_question:
+        text: "Временный вопрос"
+        points: "Стоимость вопроса"
+        question_type: "Тип вопроса"
+      temporary_question_option:
+        text: "Вариант ответа"
+      temporary_question_accepted_answer:
+        answer_text: "Ответ"
+        normalized_answer: "Ответ"
+      achievement:
+        name: "Название ачивки"
+        rule_key: "Правило выдачи"
+        competition_ids: "Турниры"
+      user_achievement:
+        achievement_id: "Ачивка"
+        awarded_at: "Дата выдачи"
+        revoked_by: "Администратор"
+      gold_point_transaction:
+        amount: "Сумма"
+        note: "Причина"
+      scoring_rule:
+        value: "Значение правила"
+        key: "Код правила"
+        label: "Название правила"

@@ -15,7 +15,7 @@ module Admin
         note: params[:note],
         admin: current_user
       )
-      redirect_to admin_user_path(user), notice: "Операция ЗБ добавлена."
+      redirect_to admin_user_path(user), notice: "Операция с золотыми баллами добавлена."
     rescue GoldPointsService::Error, ActiveRecord::RecordInvalid => e
       redirect_to admin_user_path(user), alert: e.message
     end

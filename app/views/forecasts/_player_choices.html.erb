@@ -1,0 +1,34 @@
+<% scorer = role == :scorer %>
+<% selected = scorer ? @selected_scorer_ids : @selected_assist_ids %>
+<% name = scorer ? "forecast[scorer_ids][]" : "forecast[assist_player_ids][]" %>
+<% number = match.temporary_question ? 6 : 5 %>
+<section class="form-section" data-forecast-target="group" data-role="<%= role %>">
+  <h2 id="<%= role %>-title"><%= scorer ? number : number + 1 %>. <%= scorer ? "Авторы голов Ромы" : "Авторы голевых передач" %></h2>
+  <div class="form-section-body">
+    <p class="muted"><%= scorer ? "Можно выбрать меньше игроков, чем голов Ромы. Для дубля достаточно одной отметки." : "«Без голевой передачи» занимает один из вариантов. Лимит игрока на него не расходуется." %></p>
+    <p class="muted" id="<%= role %>-period">Счётчик у имени — ваши выборы в других матчах №<%= match.forecast_number < 20 ? "0–19" : "20 и далее" %>. Лимит на игрока — <%= @limits.limit %> отдельно для голов и передач.<%= " С №20 лимиты обновятся." if match.forecast_number < 20 %></p>
+    <p class="selection-status" role="status" id="<%= role %>-status"></p>
+    <div class="check-list" role="group" aria-labelledby="<%= role %>-title" aria-describedby="<%= role %>-period <%= role %>-status">
+      <% (@inactive_players + @players).each do |player| %>
+        <% checked = selected.include?(player.id) %>
+        <% next if !player.active? && !checked %>
+        <% usage = scorer ? @limits.scorer_usage(player) : @limits.assist_usage(player) %>
+        <% unavailable = !player.active? || usage >= @limits.limit %>
+        <% id = "#{role}_#{player.id}" %>
+        <div class="check-item">
+          <%= check_box_tag name, player.id, checked, id: id, disabled: unavailable && !checked,
+                            data: { unavailable: unavailable }, aria: { describedby: "#{role}-status" } %>
+          <label for="<%= id %>"><%= player.name %>
+            <span class="muted"><%= player.active? ? "#{usage} из #{@limits.limit}" : "Неактивен" %><%= " · лимит исчерпан" if player.active? && unavailable %><%= " · снимите отметку" if unavailable && checked %></span>
+          </label>
+        </div>
+      <% end %>
+      <% unless scorer %>
+        <div class="check-item">
+          <%= check_box_tag "forecast[no_assist]", "1", @selected_no_assist, id: "no_assist", aria: { describedby: "assist-status" } %>
+          <label for="no_assist">Без голевой передачи</label>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</section>

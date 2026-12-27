@@ -30,6 +30,9 @@ class PredictionWorkflowTest < ApplicationSystemTestCase
   end
 
   test "mobile password reset from the login page through the delivered email" do
+    previous_protection = PasswordsController.allow_forgery_protection
+    PasswordsController.allow_forgery_protection = true
+    assert PasswordsController.forgery_protection_origin_check
     page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 320, height: 800, deviceScaleFactor: 1, mobile: false)
     visit new_session_path
     click_link "Забыли пароль?"
@@ -44,6 +47,7 @@ class PredictionWorkflowTest < ApplicationSystemTestCase
     fill_in "Повторите пароль", with: "WrongRoma2026"
     click_button "Сохранить пароль"
     assert_text "Пароли не совпадают"
+    assert_equal page.evaluate_script("location.origin") + "/", page.evaluate_script("document.referrer")
     assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth")
     fill_in "Новый пароль", with: "NewRoma2026"
     fill_in "Повторите пароль", with: "NewRoma2026"
@@ -56,6 +60,7 @@ class PredictionWorkflowTest < ApplicationSystemTestCase
     visit edit_profile_path
     assert_no_selector "input[name*='notify_']"
   ensure
+    PasswordsController.allow_forgery_protection = previous_protection
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
@@ -64,20 +69,117 @@ class PredictionWorkflowTest < ApplicationSystemTestCase
     login(@admin)
     page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 320, height: 800, deviceScaleFactor: 1, mobile: false)
     visit admin_user_path(@user)
-    assert_text "Доступно для списания: 3 ЗБ"
-    fill_in "Сумма, ЗБ", with: -4
+    assert_text "Доступно для списания: 3 золотых балла"
+    fill_in "Сумма в золотых баллах", with: -4
     fill_in "Причина корректировки", with: "Исправление"
     click_button "Применить"
     assert_selector "#amount:invalid"
     assert_field "Причина корректировки", with: "Исправление"
     assert_equal 3, @user.gold_points_balance(@season)
     assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth")
-    fill_in "Сумма, ЗБ", with: -3
+    fill_in "Сумма в золотых баллах", with: -3
     click_button "Применить"
-    assert_text "Доступно для списания: 0 ЗБ"
+    assert_text "Доступно для списания: 0 золотых баллов"
     assert_equal 0, @user.gold_points_balance(@season)
   ensure
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
+  test "pilot guard applies live match limits, warns on score changes and keeps choices through corrections" do
+    @match.update!(venue: :away)
+    left = Player.create!(name: "Лоренцо Пеллегрини")
+    right = Player.create!(name: "Пауло Дибала")
+    question = @match.create_temporary_question!(question_type: :choice, text: "Забьёт ли Рома в первом тайме?", points: 2)
+    %w[Да Нет].each { |text| question.options.create!(text: text) }
+    fund(amount: 8)
+    login(@user)
+    assert_text "8 золотых баллов"
+    click_link "Сделать прогноз"
+    assert_text "0 из 13"
+    assert_field "scorer_#{left.id}", disabled: true
+    choose "Нет"
+    fill_in "forecast_halftime_roma", with: 1
+    fill_in "forecast_halftime_opponent", with: 44
+    assert_text "Введите целое число от 0 до 8"
+    assert_text "Ответ противоречит счёту"
+    fill_in "forecast_halftime_opponent", with: 0
+    fill_in "forecast_fulltime_opponent", with: 1
+    fill_in "forecast_fulltime_roma", with: 0
+    assert_text "К перерыву голов больше"
+    assert_field "no_assist", disabled: true
+    fill_in "forecast_fulltime_roma", with: 2
+    click_button "Отправить прогноз"
+    assert_no_text "Прогноз сохранён"
+    assert_empty @user.forecasts
+    choose "Да"
+    check "scorer_#{left.id}"
+    check "scorer_#{right.id}"
+    check "assist_#{right.id}"
+    check "no_assist"
+    assert_field "assist_#{left.id}", disabled: true
+    fill_in "forecast_fulltime_roma", with: 1
+    assert_selector ".selection-status.field-feedback", count: 2
+    assert_checked_field "scorer_#{left.id}"
+    click_button "Отправить прогноз"
+    assert_empty @user.forecasts
+    uncheck "scorer_#{right.id}"
+    uncheck "no_assist"
+    assert_field "no_assist", disabled: true
+    assert_field "scorer_#{right.id}", disabled: true
+    assert_no_selector ".selection-status.field-feedback"
+    [ 320, 390, 768, 1280 ].each do |width|
+      page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 844, deviceScaleFactor: 1, mobile: false)
+      wait_for_page_render
+      assert page.evaluate_script("document.documentElement.scrollWidth <= window.innerWidth")
+      if ENV["UI_ARTIFACT_DIR"]
+        page.execute_script("document.querySelector('[data-role=scorer]').scrollIntoView()")
+        page.save_screenshot(File.join(ENV.fetch("UI_ARTIFACT_DIR"), "forecast-#{width}.png"))
+      end
+    end
+    click_button "Отправить прогноз"
+    assert_text "Прогноз сохранён"
+    left.update!(active: false)
+    visit root_path
+    assert_text "Состав изменился"
+    click_link "Изменить прогноз"
+    assert_checked_field "scorer_#{left.id}"
+    assert_text "Снимите отметки с недоступных игроков"
+    uncheck "scorer_#{left.id}"
+    check "scorer_#{right.id}"
+    click_button "Сохранить изменения"
+    assert_text "Прогноз обновлён"
+    assert_no_text "Состав изменился"
+    assert_equal [ right.id ], @user.forecasts.sole.scorer_ids
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
+  end
+
+  test "pilot guard prevents inactive events and invalid assists in the result editor" do
+    @match.update!(kickoff_at: 1.day.ago)
+    player = Player.create!(name: "Дибала")
+    partner = Player.create!(name: "Суле")
+    Player.create!(name: "Игрок вне состава", active: false)
+    login(@admin)
+    visit edit_admin_match_result_path(@match)
+    fill_in "match_result_fulltime_roma", with: 1
+    click_button "+ Добавить гол Ромы"
+    assert_button "Предварительно рассчитать", disabled: true
+    assert_no_selector ".goal-row option", text: "Игрок вне состава", visible: :all
+    select player.name, from: "goal_0_scorer"
+    assert_selector "#goal_0_assist option[disabled]", text: player.name, visible: :all
+    select partner.name, from: "goal_0_assist"
+    partner.update!(active: false)
+    click_button "Сохранить черновик"
+    assert_text "Суле — неактивен"
+    assert_button "Предварительно рассчитать", disabled: true
+    assert_select "goal_0_scorer", selected: player.name
+    select "Автогол соперника", from: "goal_0_scorer"
+    assert_field "goal_0_assist", disabled: true
+    click_button "Сохранить черновик"
+    assert_text "Черновик результата сохранён"
+    assert @match.reload.match_result.goals.sole.own_goal?
+    click_button "Предварительно рассчитать"
+    assert_text "Пока ничего не начислено"
   end
 
   test "mobile user submits edits and views full saved forecast" do
@@ -136,7 +238,7 @@ class PredictionWorkflowTest < ApplicationSystemTestCase
     assert_current_path match_forecast_path(@match, @user.forecasts.find_by!(match: @match))
     assert_text "Расчёт"
     assert_text "Место: 1"
-    assert_text "ЗБ применено"
+    assert_text "Зачтено золотых баллов"
   end
 
   test "forecast and profile links survive repeated mobile and desktop navigation" do
@@ -337,7 +439,7 @@ class PredictionWorkflowTest < ApplicationSystemTestCase
     check "Подтверждаю отзыв", allow_label_click: true
     click_button "Отозвать ачивку"
     assert_current_path admin_achievement_path(achievement)
-    assert_text "Ачивка отозвана. ЗБ сохранены."
+    assert_text "Ачивка отозвана. Золотые баллы сохранены."
     assert_selector "#recipients-heading", text: "Получатели 0"
     find("summary", text: "Отозванные выдачи").click
     within "#user_achievement_#{award.id}" do
@@ -346,7 +448,7 @@ class PredictionWorkflowTest < ApplicationSystemTestCase
     check "Подтверждаю восстановление", allow_label_click: true
     click_button "Восстановить ачивку"
     assert_current_path admin_achievement_path(achievement)
-    assert_text "Ачивка восстановлена без повторного начисления ЗБ."
+    assert_text "Ачивка восстановлена без повторного начисления золотых баллов."
     assert_selector "#recipients-heading", text: "Получатели 1"
     assert_equal 3, @user.gold_points_balance(@season)
     assert_equal 1, GoldPointTransaction.where(achievement: achievement).count

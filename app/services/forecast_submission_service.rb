@@ -3,8 +3,8 @@ class ForecastSubmissionService
     @forecast = forecast
     @user = forecast.user
     @match = forecast.match
-    @scorer_ids = scorer_ids.map(&:to_i).uniq
-    @assist_ids = assist_player_ids.map(&:to_i).uniq
+    @scorer_ids = scorer_ids.map { |id| Player.parse_id(id) }.uniq
+    @assist_ids = assist_player_ids.map { |id| Player.parse_id(id) }.uniq
     @no_assist = no_assist
   end
 
@@ -20,7 +20,7 @@ class ForecastSubmissionService
       end
       previous_stake = @forecast.persisted? ? @user.forecasts.find(@forecast.id).gold_points_stake : 0
       available = @user.available_gold_points(@match.season) + previous_stake
-      @forecast.errors.add(:gold_points_stake, "недостаточно доступных ЗБ") if @forecast.gold_points_stake.to_i > available
+      @forecast.errors.add(:gold_points_stake, "— недостаточно доступных золотых баллов") if @forecast.gold_points_stake.to_i > available
       validate_players
       raise ActiveRecord::Rollback if @forecast.errors.any?
 
@@ -44,14 +44,18 @@ class ForecastSubmissionService
   private
     def validate_players
       ids = @scorer_ids | @assist_ids
-      if (ids - Player.active.where(id: ids).pluck(:id)).any?
-        @forecast.errors.add(:base, "Выбран неактивный или неизвестный игрок")
+      if ids.include?(nil)
+        @forecast.errors.add(:base, "Некорректный игрок. Обновите список и повторите выбор.")
+        return
       end
-      if @scorer_ids.size > @forecast.fulltime_roma.to_i || @scorer_ids.size > 8
-        @forecast.errors.add(:base, "Авторов голов не может быть больше голов Ромы или больше восьми")
+      if (ids - Player.active.where(id: ids).pluck(:id)).any?
+        @forecast.errors.add(:base, "В составе произошли изменения. Снимите отметки с неактивных игроков или выберите замену.")
+      end
+      if @scorer_ids.size > @forecast.fulltime_roma.to_i || @scorer_ids.size > Forecast::MAX_GOALS
+        @forecast.errors.add(:base, "Выберите не больше авторов, чем голов Ромы в итоговом счёте.")
       end
       if @assist_ids.size + (@no_assist ? 1 : 0) > @forecast.fulltime_roma.to_i
-        @forecast.errors.add(:base, "Вариантов ассистов не может быть больше голов Ромы")
+        @forecast.errors.add(:base, "Вариантов передач не может быть больше голов Ромы. «Без голевой передачи» тоже считается.")
       end
       limits = PlayerLimitsService.new(user: @user, match: @match, forecast: @forecast)
       Player.where(id: @scorer_ids).each do |player|

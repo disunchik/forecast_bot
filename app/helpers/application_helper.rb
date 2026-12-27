@@ -1,4 +1,22 @@
 module ApplicationHelper
+  def gold_amount(amount)
+    n = amount.abs
+    unit = if (11..14).cover?(n % 100)
+      "золотых баллов"
+    elsif n % 10 == 1
+      "золотой балл"
+    elsif (2..4).cover?(n % 10)
+      "золотых балла"
+    else
+      "золотых баллов"
+    end
+    "#{amount} #{unit}"
+  end
+
+  def gold_note(transaction)
+    transaction.manual? ? transaction.note : transaction.note.to_s.sub("Ставка ЗБ", "Ставка в золотых баллах")
+  end
+
   def moscow_time(time)
     return "—" unless time
 
@@ -53,7 +71,7 @@ module ApplicationHelper
       [ "Авторы голов", score.scorer_points ],
       [ "Ассисты", score.assist_points ],
       [ "Временный вопрос", score.temporary_question_points ],
-      [ "ЗБ применено", score.gold_points_applied ]
+      [ "Зачтено золотых баллов", score.gold_points_applied ]
     ]
   end
 end

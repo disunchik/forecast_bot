@@ -4,7 +4,7 @@
 </div>
 <div class="profile-stats">
   <div class="card"><div class="muted">Никнейм</div><div class="stat profile-nickname"><%= @user.nickname %></div></div>
-  <div class="card"><div class="muted">Доступно ЗБ</div><div class="stat numeric"><%= @user.available_gold_points(active_season) %></div></div>
+  <div class="card"><div class="muted">Доступно золотых баллов</div><div class="stat numeric"><%= @user.available_gold_points(active_season) %></div></div>
   <%= link_to achievements_profile_path, class: "card profile-achievements" do %>
     <span class="muted">Ачивки</span>
     <span class="stat numeric"><%= @obtained_achievement_ids.size %>/<%= @achievements.size %></span>
@@ -24,13 +24,14 @@
         <div><span class="muted">Первый тайм:</span> <strong class="score-value numeric"><%= match_score(forecast.match, forecast.halftime_roma, forecast.halftime_opponent) %></strong></div>
         <div><span class="muted">Итог:</span> <strong class="score-value numeric"><%= match_score(forecast.match, forecast.fulltime_roma, forecast.fulltime_opponent) %></strong></div>
       </div>
+      <%= render "forecasts/roster_warning", forecast: forecast, edit_link: true %>
       <div class="actions"><%= link_to "Посмотреть прогноз", match_forecast_path(forecast.match, forecast), class: "button button-small" %></div>
     </article>
   <% end %>
 </section>
 
 <section class="card profile-section" aria-labelledby="gold-history-heading">
-  <h2 id="gold-history-heading" class="section-heading">История ЗБ</h2>
+  <h2 id="gold-history-heading" class="section-heading">История золотых баллов</h2>
   <% if @transactions.empty? %>
     <p class="empty">Операций пока нет.</p>
   <% else %>
@@ -42,7 +43,7 @@
             <tr>
               <td><%= moscow_time(tx.created_at) %></td>
               <td class="numeric"><strong><%= tx.amount.positive? ? "+#{tx.amount}" : tx.amount %></strong></td>
-              <td><%= tx.note %></td>
+              <td><%= gold_note(tx) %></td>
             </tr>
           <% end %>
         </tbody>

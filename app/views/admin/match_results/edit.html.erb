@@ -2,9 +2,9 @@
 <% if @result.confirmed? %><div class="alert alert-success">Результат подтверждён <%= moscow_time(@result.confirmed_at) %>. Для изменения сначала выполните откат сезона.</div><% end %>
 <div class="card">
 <%= render "shared/errors", object: @result %>
-<%= form_with model: @result, url: admin_match_result_path(@match), method: :patch, data: { controller: "goal-events first-score" } do |form| %>
+<% editable = !@result.confirmed? && Time.current >= @match.forecast_closes_at && !@match.cancelled? && !@match.postponed? %>
+<%= form_with model: @result, url: admin_match_result_path(@match), method: :patch, data: { controller: "goal-events first-score", action: "input->goal-events#changed change->goal-events#changed" } do |form| %>
   <%= hidden_field_tag :state_token, @state_token %>
-  <% editable = !@result.confirmed? && Time.current >= @match.forecast_closes_at && !@match.cancelled? && !@match.postponed? %>
   <% unless editable %><p class="muted">Редактирование результата доступно после дедлайна. Подтверждённый результат сначала нужно откатить; отменённый и перенесённый матч не рассчитывается.</p><% end %>
   <fieldset <%= "disabled" unless editable %>>
   <h2 class="section-heading">Счёт</h2>
@@ -13,28 +13,31 @@
     <div><h3>Первый тайм</h3><div class="score-fields"><% score_teams(@match).each_with_index do |(side, team), index| %><% if index.positive? %><strong>:</strong><% end %><div><%= form.label "halftime_#{side}", team %><%= form.number_field "halftime_#{side}", min: 0, required: true, data: { first_score_target: "halftime#{side.to_s.capitalize}", action: "input->first-score#update" } %></div><% end %></div></div>
     <div><h3>Итог после доп. времени</h3><div class="score-fields"><% score_teams(@match).each_with_index do |(side, team), index| %><% if index.positive? %><strong>:</strong><% end %><div><%= form.label "fulltime_#{side}", team %><%= form.number_field "fulltime_#{side}", min: 0, required: true, data: { first_score_target: "fulltime#{side.to_s.capitalize}", action: "input->first-score#update" } %></div><% end %></div></div>
   </div>
-  <h3>Кто открыл счёт?</h3><p class="muted" data-first-score-target="hint"></p><div class="check-list"><% [["roma", "Рома"], ["opponent", @match.opponent], ["nobody", "Никто"]].each do |value, label| %><div class="check-item"><%= form.radio_button :first_score, value, data: { first_score_target: "choice" } %><%= form.label "first_score_#{value}", label %></div><% end %></div>
+  <p class="field-feedback" data-first-score-target="scoreError" role="status"></p>
+  <h3>Кто открыл счёт?</h3><p class="muted" data-first-score-target="hint"></p><div class="check-list"><% [["roma", "Рома"], ["opponent", @match.opponent], ["nobody", "Никто"]].each do |value, label| %><div class="check-item"><%= form.radio_button :first_score, value, required: true, data: { first_score_target: "choice" } %><%= form.label "first_score_#{value}", label %></div><% end %></div>
 
   <h2 class="section-heading">Голы Ромы</h2><p class="muted">Добавьте по одной строке на каждый гол Ромы. Для автогола соперника выберите «Автогол соперника».</p>
+  <p class="muted" data-goal-events-target="count" aria-live="polite"></p>
   <div data-goal-events-target="list">
-    <% @result.goals.each_with_index do |goal, index| %>
-      <div class="goal-row">
-        <div><label for="goal_<%= index %>_scorer">Автор гола</label><select id="goal_<%= index %>_scorer" name="goals[<%= index %>][scorer_value]"><option value="own_goal" <%= "selected" if goal.own_goal? %>>Автогол соперника</option><% @players.each do |player| %><option value="<%= player.id %>" <%= "selected" if goal.scorer_id == player.id %>><%= player.name %></option><% end %></select></div>
-        <div><label for="goal_<%= index %>_assist">Ассист</label><select id="goal_<%= index %>_assist" name="goals[<%= index %>][assist_value]"><option value="none" <%= "selected" if goal.no_assist? %>>Без голевой передачи</option><% @players.each do |player| %><option value="<%= player.id %>" <%= "selected" if goal.assist_id == player.id %>><%= player.name %></option><% end %></select></div>
-        <button type="button" class="button button-danger button-small" data-action="goal-events#remove">Удалить</button>
-      </div>
+    <% @goal_rows.each_with_index do |row, index| %>
+      <%= render "goal_row", row: row, index: index %>
     <% end %>
   </div>
-  <template data-goal-events-target="template"><div class="goal-row"><div><label for="goal_NEW_INDEX_scorer">Автор гола</label><select id="goal_NEW_INDEX_scorer" name="goals[NEW_INDEX][scorer_value]"><option value="">Выберите</option><option value="own_goal">Автогол соперника</option><% @players.each do |player| %><option value="<%= player.id %>"><%= player.name %></option><% end %></select></div><div><label for="goal_NEW_INDEX_assist">Ассист</label><select id="goal_NEW_INDEX_assist" name="goals[NEW_INDEX][assist_value]"><option value="none">Без голевой передачи</option><% @players.each do |player| %><option value="<%= player.id %>"><%= player.name %></option><% end %></select></div><button type="button" class="button button-danger button-small" data-action="goal-events#remove">Удалить</button></div></template>
+  <template data-goal-events-target="template"><%= render "goal_row", row: {}, index: "NEW_INDEX" %></template>
   <div class="actions"><button type="button" class="button button-secondary" data-action="goal-events#add">+ Добавить гол Ромы</button></div>
 
   <% if (question = @match.temporary_question) %>
-    <h2 class="section-heading">Временный вопрос</h2><p><strong><%= question.text %></strong></p><div class="check-item"><%= check_box_tag :question_voided, "1", question.voided?, id: "question_voided" %><label for="question_voided">Аннулировать вопрос</label></div>
-    <% if question.choice? %><p>Отметьте все правильные варианты:</p><div class="check-list"><% question.options.each do |option| %><div class="check-item"><%= check_box_tag "correct_option_ids[]", option.id, option.correct?, id: "correct_option_#{option.id}" %><label for="correct_option_<%= option.id %>"><%= option.text %></label></div><% end %></div>
-    <% else %><p>Отметьте формулировки ответов пользователей, которые считать правильными:</p><div class="check-list"><% @text_answers.each_with_index do |answer, index| %><div class="check-item"><%= check_box_tag "correct_text_answers[]", answer, question.accepted_answers.any? { |a| a.normalized_answer == TemporaryQuestionAcceptedAnswer.normalize(answer) }, id: "correct_text_#{index}" %><label for="correct_text_<%= index %>"><%= answer %></label></div><% end %></div><% end %>
+    <h2 class="section-heading">Временный вопрос</h2>
+    <% if ScoreQuestion.for(question) %><p class="muted">Правильные ответы сверяются со счётом матча.</p><% end %>
+    <p><strong><%= question.text %></strong></p><div class="check-item"><%= check_box_tag :question_voided, "1", @question_voided, id: "question_voided" %><label for="question_voided">Аннулировать вопрос</label></div>
+    <% if question.choice? %><p>Отметьте все правильные варианты:</p><div class="check-list"><% question.options.each do |option| %><div class="check-item"><%= check_box_tag "correct_option_ids[]", option.id, (params.key?(:match_result) ? Array(params[:correct_option_ids]).include?(option.id.to_s) : option.correct?), id: "correct_option_#{option.id}" %><label for="correct_option_<%= option.id %>"><%= option.text %></label></div><% end %></div>
+    <% else %><p>Отметьте формулировки ответов пользователей, которые считать правильными:</p><div class="check-list"><% @text_answers.each_with_index do |answer, index| %><div class="check-item"><%= check_box_tag "correct_text_answers[]", answer, (params.key?(:match_result) ? Array(params[:correct_text_answers]).include?(answer) : question.accepted_answers.any? { |a| a.normalized_answer == TemporaryQuestionAcceptedAnswer.normalize(answer) }), id: "correct_text_#{index}" %><label for="correct_text_<%= index %>"><%= answer %></label></div><% end %></div><% end %>
   <% end %>
+  <p class="muted" role="status" data-goal-events-target="previewHint"><%= @result.errors.any? ? "Исправьте ошибки и сохраните черновик перед расчётом." : "Предпросмотр использует последний сохранённый черновик." %></p>
   <div class="actions"><%= form.submit "Сохранить черновик" %></div>
   </fieldset>
 <% end %>
 </div>
-<% unless @result.confirmed? %><div class="actions"><%= button_to "Предварительно рассчитать", preview_admin_match_result_path(@match), method: :post, class: "button button-gold" %></div><% end %>
+<% if editable %>
+  <div class="actions"><%= button_to "Предварительно рассчитать", preview_admin_match_result_path(@match), id: "result-preview", method: :post, class: "button button-gold", disabled: @result.errors.any? %></div>
+<% end %>

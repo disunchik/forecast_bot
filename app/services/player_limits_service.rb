@@ -8,11 +8,11 @@ class PlayerLimitsService
   end
 
   def scorer_usage(player)
-    base_scorer_scope.where(player: player).distinct.count(:forecast_id)
+    (@scorer_counts ||= base_scorer_scope.group(:player_id).distinct.count(:forecast_id)).fetch(player.id, 0)
   end
 
   def assist_usage(player)
-    base_assist_scope.where(player: player).distinct.count(:forecast_id)
+    (@assist_counts ||= base_assist_scope.group(:player_id).distinct.count(:forecast_id)).fetch(player.id, 0)
   end
 
   def scorer_available?(player)
@@ -24,7 +24,7 @@ class PlayerLimitsService
   end
 
   def limit
-    ScoringRule.value_for("player_mention_limit", LIMIT)
+    @limit ||= ScoringRule.value_for("player_mention_limit", LIMIT)
   end
 
   private

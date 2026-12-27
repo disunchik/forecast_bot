@@ -9,7 +9,7 @@
 <% end %>
 <div class="table-wrap">
   <table>
-    <thead><tr><th scope="col">Никнейм</th><th scope="col">Email</th><th scope="col">Роль</th><th scope="col" class="numeric">ЗБ</th><th scope="col"><span class="sr-only">Действие</span></th></tr></thead>
+    <thead><tr><th scope="col">Никнейм</th><th scope="col">Email</th><th scope="col">Роль</th><th scope="col" class="numeric">Золотые баллы</th><th scope="col"><span class="sr-only">Действие</span></th></tr></thead>
     <tbody>
       <% @users.each do |user| %>
         <tr><td><strong><%= user.nickname %></strong></td><td><%= user.email_address || "—" %></td><td><%= user_role_label(user) %></td><td class="numeric"><%= user.gold_points_balance(active_season) %></td><td><%= link_to "Открыть", admin_user_path(user) %></td></tr>

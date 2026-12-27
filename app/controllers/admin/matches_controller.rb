@@ -101,7 +101,7 @@ module Admin
       MatchDestructionService.new(match: @match, admin: current_user).call!(
         token: params[:state_token], reason: params[:reason], confirmation: params[:confirmation]
       )
-      redirect_to admin_matches_path, notice: "Матч удалён. Затронутые расчёты откатились, журнал и выданные ЗБ сохранены."
+      redirect_to admin_matches_path, notice: "Матч удалён. Затронутые расчёты откатились, журнал и выданные золотые баллы сохранены."
     rescue MatchDestructionService::Error, AdminStateToken::Error => e
       redirect_to deletion_admin_match_path(@match), alert: e.message
     end
@@ -129,7 +129,7 @@ module Admin
         question.assign_attributes(
           text: params[:question_text].to_s.strip,
           question_type: params[:question_type].presence || "choice",
-          points: params[:question_points].to_i
+          points: params[:question_points].presence || 0
         )
         question.save!
 

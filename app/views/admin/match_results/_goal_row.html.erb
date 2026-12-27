@@ -1,0 +1,24 @@
+<div class="goal-row">
+  <% { scorer: ["Автор гола", [["Выберите", ""], ["Автогол соперника", "own_goal"]]],
+       assist: ["Ассист", [["Без голевой передачи", "none"]]] }.each do |role, (label, defaults)| %>
+    <% value = row[:"#{role}_value"].to_s %>
+    <% missing = value.present? && defaults.none? { |_, id| id == value } && @players.none? { |p| p.id.to_s == value } %>
+    <% id = "goal_#{index}_#{role}" %>
+    <div>
+      <% if missing && @result.confirmed? %>
+        <p><%= label %></p>
+        <p><%= @inactive_names[value.to_i] || "Футболист" %> (неактивен)</p>
+      <% else %>
+        <%= label_tag id, label %>
+        <% if missing %>
+          <p class="field-feedback" id="<%= id %>_error"><%= @inactive_names[value.to_i] || "Футболист" %> — неактивен или недоступен. Выберите замену или восстановите игрока в составе.</p>
+        <% end %>
+        <select id="<%= id %>" name="goals[<%= index %>][<%= role %>_value]" data-role="<%= role %>" required <% if missing %>aria-describedby="<%= id %>_error"<% end %>>
+          <% if missing %><option value="" selected disabled>Выберите замену</option><% end %>
+          <%= options_for_select(defaults + @players.map { |p| [p.name, p.id] }, missing ? nil : value) %>
+        </select>
+      <% end %>
+    </div>
+  <% end %>
+  <button type="button" class="button button-danger button-small" data-action="goal-events#remove">Удалить</button>
+</div>

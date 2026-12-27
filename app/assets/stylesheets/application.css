@@ -465,3 +465,18 @@ body { display: flex; flex-direction: column; min-height: 100dvh; }
 .gold-limit { margin: 0 0 var(--space-5); }
 .gold-adjustment .field-short { max-width: none; }
 .gold-adjustment input[type="number"] { max-width: 12rem; }
+
+/* Счёт, ограничения выбора и изменения состава */
+.score-fields:has(.field-feedback:not(:empty)) { align-items: start; }
+.score-fields:has(.field-feedback:not(:empty)) > strong { margin-top: 2rem; }
+.field-feedback, .selection-status, .roster-warning { overflow-wrap: anywhere; }
+.field-feedback, .selection-status.field-feedback { color: var(--danger-hover); font-weight: 600; }
+.field-feedback { margin: var(--space-2) 0 0; font-size: .9375rem; }
+.field-feedback:empty { display: none; }
+.selection-status { margin: var(--space-3) 0; color: var(--roma-dark); font-weight: 650; }
+.roster-warning { flex-basis: 100%; margin-block: var(--space-3); padding: var(--space-4); background: var(--gold-surface); color: var(--gold-ink); border-left: 4px solid var(--gold); }
+.check-item:has(input[data-unavailable="true"]:checked) { border-color: var(--danger); background: var(--error-surface); }
+.stake-available { white-space: normal; }
+@media (max-width: 480px) {
+  .matchday-heading .gold-available { grid-column: 1 / -1; grid-row: 3; margin-top: var(--space-2); }
+}
