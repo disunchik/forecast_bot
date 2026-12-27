@@ -21,6 +21,8 @@ module ForecastBot
     # These settings can be overridden in specific environments using the files
     # in config/environments, which are processed later.
     #
+    config.i18n.default_locale = :ru
+    config.i18n.fallbacks = [ :en ]
     config.time_zone = "Moscow"
     config.active_record.default_timezone = :utc
     # config.eager_load_paths << Rails.root.join("extras")

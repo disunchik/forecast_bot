@@ -57,6 +57,12 @@ class MatchConfirmationService
       raise Error, "Перенесённый матч нельзя рассчитывать" if @match.postponed?
       raise Error, "Отменённый матч нельзя рассчитывать" if @match.cancelled?
       raise ActiveRecord::RecordInvalid, match_result unless match_result.valid?
+      match_result.goals.reload.each_with_index do |goal, index|
+        unless goal.valid?
+          raise Error, "Гол №#{index + 1}. #{goal.errors.full_messages.join(". ")}"
+        end
+      end
+      match_result.validate_correct_answers!
       if match_result.goals.size != match_result.fulltime_roma
         raise Error, "Количество голов Ромы не совпадает с итоговым счётом"
       end
@@ -69,7 +75,7 @@ class MatchConfirmationService
       @match.forecasts.includes(:user).each do |forecast|
         user = forecast.user
         if user.gold_points_balance(@match.season) < user.reserved_gold_points(@match.season)
-          raise Error, "У #{user.nickname} недостаточно ЗБ для ставок. Изменения отменены."
+          raise Error, "У #{user.nickname} недостаточно золотых баллов для ставок. Изменения отменены."
         end
       end
     end
@@ -128,7 +134,7 @@ class MatchConfirmationService
           match: @match,
           kind: :stake,
           amount: -forecast.gold_points_stake,
-          note: "Ставка ЗБ на матч №#{@match.forecast_number}"
+          note: "Ставка в золотых баллах на матч №#{@match.forecast_number}"
         )
       end
     end

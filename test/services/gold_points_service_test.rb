@@ -19,7 +19,7 @@ class GoldPointsServiceTest < ActiveSupport::TestCase
     fund(amount: 5)
     make_forecast(gold_points_stake: 5)
     error = assert_raises(GoldPointsService::Error) { fund(amount: -1) }
-    assert_equal "Недостаточно ЗБ: доступно 0, для списания нужно 1. В нерассчитанных прогнозах зарезервировано 5 ЗБ.", error.message
+    assert_equal "Недостаточно золотых баллов: доступно 0, для списания нужно 1. В нерассчитанных прогнозах зарезервировано золотых баллов: 5.", error.message
     assert_equal 5, @user.gold_points_balance(@season)
   end
 
@@ -28,7 +28,7 @@ class GoldPointsServiceTest < ActiveSupport::TestCase
     assert_equal 0, @user.reserved_gold_points(@season)
     assert_no_difference [ "GoldPointTransaction.count", "AuditLog.count" ] do
       error = assert_raises(GoldPointsService::Error) { fund(amount: -4) }
-      assert_equal "Недостаточно ЗБ: доступно 3, для списания нужно 4.", error.message
+      assert_equal "Недостаточно золотых баллов: доступно 3, для списания нужно 4.", error.message
     end
     assert_equal 3, @user.gold_points_balance(@season)
   end
@@ -39,7 +39,7 @@ class GoldPointsServiceTest < ActiveSupport::TestCase
     @match.update!(kickoff_at: 1.day.ago)
     assert_no_difference [ "GoldPointTransaction.count", "AuditLog.count" ] do
       error = assert_raises(GoldPointsService::Error) { fund(amount: -4) }
-      assert_equal "Недостаточно ЗБ: доступно 3, для списания нужно 4. В нерассчитанных прогнозах зарезервировано 2 ЗБ.", error.message
+      assert_equal "Недостаточно золотых баллов: доступно 3, для списания нужно 4. В нерассчитанных прогнозах зарезервировано золотых баллов: 2.", error.message
     end
     fund(amount: -3)
     assert_equal 2, @user.gold_points_balance(@season)

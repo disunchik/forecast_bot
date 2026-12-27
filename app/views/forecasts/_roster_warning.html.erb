@@ -1,0 +1,7 @@
+<% if forecast.persisted? && forecast.match.forecast_open? && forecast.user_id == current_user.id && (inactive = forecast.inactive_players).any? %>
+  <div class="roster-warning" role="status">
+    <strong>Состав изменился.</strong> Больше не в составе: <%= inactive.map(&:name).join(", ") %>.
+    Прогноз сохранён. До <%= moscow_time(forecast.match.forecast_closes_at) %> МСК можно заменить игроков или снять отметки.
+    <% if local_assigns[:edit_link] %><%= link_to "Изменить прогноз", edit_match_forecast_path(forecast.match, forecast) %><% end %>
+  </div>
+<% end %>

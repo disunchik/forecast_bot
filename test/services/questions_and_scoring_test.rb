@@ -52,7 +52,7 @@ class QuestionsAndScoringTest < ActiveSupport::TestCase
   [ 1, 4, 5, 6, 7, 8 ].each do |count|
     test "scorer weighting for #{count} selected players counts actual duplicate goals" do
       players = count.times.map { |i| Player.create!(name: "Scorer #{i}") }
-      forecast = make_forecast(fulltime_roma: count + 1, first_score: :roma)
+      forecast = make_forecast(fulltime_roma: count, first_score: :roma)
       players.each { |p| forecast.forecast_scorers.create!(player: p) }
       result = draft_result(fulltime_roma: 2, first_score: :roma)
       2.times { |i| result.goals.create!(scorer: players.first, no_assist: true, position: i) }

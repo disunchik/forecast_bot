@@ -72,7 +72,7 @@ class ApplicationWorkflowsTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to admin_user_path(@user)
     follow_redirect!
-    assert_select ".alert", text: "Недостаточно ЗБ: доступно 3, для списания нужно 4."
+    assert_select ".alert", text: "Недостаточно золотых баллов: доступно 3, для списания нужно 4."
     assert_equal 3, @user.gold_points_balance(@season)
   end
 
@@ -97,8 +97,8 @@ class ApplicationWorkflowsTest < ActionDispatch::IntegrationTest
     sign_in_as(@other_user)
     get match_forecast_path(@match, forecast)
     assert_response :success
-    assert_select "dt", text: "Ставка ЗБ", count: 0
-    assert_no_match(/71 ЗБ|17 ЗБ/, response.body)
+    assert_select "dt", text: "Ставка в золотых баллах", count: 0
+    assert_no_match(/71 золотой балл|17 золотых баллов/, response.body)
     @season.update!(active: false)
     get match_forecast_path(@match, forecast)
     assert_response :not_found
@@ -309,7 +309,7 @@ class ApplicationWorkflowsTest < ActionDispatch::IntegrationTest
     sign_in_as(@user)
     get profile_path
     assert_select ".profile-stats > .card", count: 3
-    assert_select ".profile-stats .card", text: /Доступно ЗБ\s*7/
+    assert_select ".profile-stats .card", text: /Доступно золотых баллов\s*7/
     assert_select ".profile-stats a", text: /Ачивки\s*0\/0/
     assert_no_match "Баланс", response.body
     get root_path

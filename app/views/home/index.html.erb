@@ -3,7 +3,7 @@
   <% if active_season %>
     <div class="season-summary">
       <span class="muted">Сезон <strong><%= active_season.name %></strong><% if active_season.completed? %> · завершён<% end %></span>
-      <span class="gold-available">Доступно: <strong><%= current_user.available_gold_points(active_season) %> ЗБ</strong></span>
+      <span class="gold-available">Доступно: <strong><%= gold_amount(current_user.available_gold_points(active_season)) %></strong></span>
     </div>
   <% end %>
 </div>
@@ -32,6 +32,7 @@
           </div>
           <% if forecast %>
             <div class="forecast-summary">
+              <%= render "forecasts/roster_warning", forecast: forecast %>
               <strong>Ваш прогноз</strong>
               <div class="forecast-scores"><span>Первый тайм: <strong class="score-value"><%= match_score(forecast.match, forecast.halftime_roma, forecast.halftime_opponent) %></strong></span><span>Итог: <strong class="score-value"><%= match_score(forecast.match, forecast.fulltime_roma, forecast.fulltime_opponent) %></strong></span></div>
               <span>Первый гол: <%= first_score_label(forecast.first_score) %></span>

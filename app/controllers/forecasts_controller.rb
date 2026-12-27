@@ -66,23 +66,29 @@ class ForecastsController < ApplicationController
     end
 
     def prepare_form
-      @players = Player.active
+      @players = Player.active.to_a
       @limits = PlayerLimitsService.new(user: current_user, match: @match, forecast: @forecast)
       # After validation fails, the form still carries the attempted stake.
       reserved_here = @forecast.persisted? ? @forecast.gold_points_stake_in_database : 0
       @available_gold = current_user.available_gold_points(@match.season) + reserved_here
       @selected_scorer_ids ||= @forecast.scorer_ids
       @selected_assist_ids ||= @forecast.assist_player_ids
+      @inactive_players = Player.inactive.where(id: @selected_scorer_ids | @selected_assist_ids).to_a
       @selected_no_assist = @forecast.predicts_no_assist? if @selected_no_assist.nil?
     end
 
     def assign_forecast
       attrs = forecast_params.except(:scorer_ids, :assist_player_ids, :no_assist)
+      attrs[:first_score] = nil unless attrs.key?(:first_score)
       @forecast.assign_attributes(attrs)
       @forecast.submitted_at = Time.current
-      @selected_scorer_ids = Array(forecast_params[:scorer_ids]).reject(&:blank?).map(&:to_i).uniq
-      @selected_assist_ids = Array(forecast_params[:assist_player_ids]).reject(&:blank?).map(&:to_i).uniq
+      @selected_scorer_ids = selected_ids(:scorer_ids)
+      @selected_assist_ids = selected_ids(:assist_player_ids)
       @selected_no_assist = ActiveModel::Type::Boolean.new.cast(forecast_params[:no_assist])
+    end
+
+    def selected_ids(key)
+      Array(forecast_params[key]).reject(&:blank?).map { |id| Player.parse_id(id) }.uniq
     end
 
     def persist_forecast!

@@ -7,19 +7,19 @@
 <div class="metrics-grid">
   <div class="metric"><div class="metric-label">Email</div><strong><%= @user.email_address || "Не задан" %></strong></div>
   <div class="metric"><div class="metric-label">Роль</div><strong><%= user_role_label(@user) %></strong></div>
-  <div class="metric"><div class="metric-label">ЗБ</div><div class="stat"><%= @user.gold_points_balance(active_season) %></div></div>
+  <div class="metric"><div class="metric-label">Золотые баллы</div><div class="stat"><%= @user.gold_points_balance(active_season) %></div></div>
 </div>
 
 <section aria-labelledby="gold-adjustment">
-  <h2 class="section-heading" id="gold-adjustment">Корректировка ЗБ</h2>
+  <h2 class="section-heading" id="gold-adjustment">Корректировка золотых баллов</h2>
   <div class="card gold-adjustment">
     <% if active_season %>
       <% reserved = @user.reserved_gold_points(active_season) %>
       <% available = [ @user.gold_points_balance(active_season) - reserved, 0 ].max %>
-      <p class="gold-limit" id="gold-limit"><strong>Доступно для списания: <%= available %> ЗБ</strong><% if reserved.positive? %><br>В резерве по прогнозам: <%= reserved %> ЗБ<% end %></p>
+      <p class="gold-limit" id="gold-limit"><strong>Доступно для списания: <%= gold_amount(available) %></strong><% if reserved.positive? %><br>В резерве по прогнозам: <%= gold_amount(reserved) %><% end %></p>
       <%= form_with url: admin_user_gold_point_transactions_path(@user) do |f| %>
         <div class="field field-short">
-          <%= label_tag :amount, "Сумма, ЗБ" %>
+          <%= label_tag :amount, "Сумма в золотых баллах" %>
           <%= number_field_tag :amount, nil, min: -available, step: 1, required: true, aria: { describedby: "gold-limit gold-sign" } %>
           <p class="muted" id="gold-sign">Для списания введите число с минусом, для начисления — положительное.</p>
         </div>
@@ -27,7 +27,7 @@
         <%= f.submit "Применить", data: { turbo_submits_with: "Сохраняем…" } %>
       <% end %>
     <% else %>
-      <p>Для корректировки ЗБ нужен активный сезон.</p>
+      <p>Для корректировки золотых баллов нужен активный сезон.</p>
     <% end %>
   </div>
 </section>
@@ -45,20 +45,20 @@
   <%= render "admin/achievements/award_list", achievements: @manual_achievements, user: @user, label: "Ручные ачивки для выдачи", empty_message: "Доступных ручных ачивок для выдачи нет." %>
 </section>
 
-<h2 class="section-heading">История ЗБ</h2>
+<h2 class="section-heading">История золотых баллов</h2>
 <div class="table-wrap">
   <table>
     <thead><tr><th scope="col">Дата</th><th scope="col">Сумма</th><th scope="col">Причина</th></tr></thead>
     <tbody>
       <% @transactions.each do |tx| %>
-        <tr><td><%= moscow_time(tx.created_at) %></td><td class="numeric"><%= tx.amount %></td><td><%= tx.note %></td></tr>
+        <tr><td><%= moscow_time(tx.created_at) %></td><td class="numeric"><%= tx.amount %></td><td><%= gold_note(tx) %></td></tr>
       <% end %>
     </tbody>
   </table>
 </div>
 
 <h2 class="section-heading">Прогнозы текущего сезона</h2>
-<div class="table-wrap"><table><thead><tr><th scope="col">Матч</th><th scope="col">HT</th><th scope="col">FT</th><th scope="col">Ставка ЗБ</th><th scope="col">Баллы</th></tr></thead><tbody>
+<div class="table-wrap"><table><thead><tr><th scope="col">Матч</th><th scope="col">HT</th><th scope="col">FT</th><th scope="col">Ставка в золотых баллах</th><th scope="col">Баллы</th></tr></thead><tbody>
 <% @forecasts.each do |forecast| %><tr><td>№<%= forecast.match.forecast_number %> · <%= match_title(forecast.match) %></td><td class="numeric"><%= match_score(forecast.match, forecast.halftime_roma, forecast.halftime_opponent) %></td><td class="numeric"><%= match_score(forecast.match, forecast.fulltime_roma, forecast.fulltime_opponent) %></td><td class="numeric"><%= forecast.gold_points_stake %></td><td class="numeric"><%= forecast.forecast_score&.total_points || "—" %></td></tr><% end %>
 <% if @forecasts.empty? %><tr><td colspan="5" class="empty">Прогнозов нет.</td></tr><% end %>
 </tbody></table></div>

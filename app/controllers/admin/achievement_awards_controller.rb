@@ -33,7 +33,7 @@ module Admin
 
       def change_award(action:)
         @management.public_send("#{action}!", token: params[:state_token], confirmation: params[:confirmation])
-        redirect_to admin_achievement_path(@achievement), notice: action == "revoke" ? "Ачивка отозвана. ЗБ сохранены." : "Ачивка восстановлена без повторного начисления ЗБ."
+        redirect_to admin_achievement_path(@achievement), notice: action == "revoke" ? "Ачивка отозвана. Золотые баллы сохранены." : "Ачивка восстановлена без повторного начисления золотых баллов."
       rescue AchievementAwardManagementService::Error, AdminStateToken::Error => e
         @error = e.message
         prepare_change(action: action)

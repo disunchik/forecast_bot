@@ -17,6 +17,7 @@
     <h3>Временный вопрос</h3>
     <%= hidden_field_tag :question_enabled, "0", id: nil %>
     <div class="check-item"><%= check_box_tag :question_enabled, "1", question.present?, id: "question_enabled" %><label for="question_enabled">Добавить временный вопрос</label></div>
+    <p class="muted">Ответ сверяется со счётом для вопросов «Забьёт ли Рома в первом тайме?», «Обе забьют?» и «Сколько голов забьёт Рома?». Используйте «Да» и «Нет» или точное число. Произвольные формулировки проверяйте вручную.</p>
     <div class="field"><label for="question_text">Текст вопроса</label><%= text_field_tag :question_text, question&.text %></div>
     <div class="grid-2">
       <div class="field"><label for="question_type">Тип</label><%= select_tag :question_type, options_for_select([["Выбор из вариантов", "choice"], ["Текстовый ответ", "text"]], question&.question_type || "choice") %></div>

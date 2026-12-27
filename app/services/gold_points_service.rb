@@ -18,8 +18,8 @@ class GoldPointsService
       balance = user.gold_points_balance(season)
       reserved = user.reserved_gold_points(season)
       if balance + amount.to_i < reserved
-        message = "Недостаточно ЗБ: доступно #{[ balance - reserved, 0 ].max}, для списания нужно #{-amount.to_i}."
-        message += " В нерассчитанных прогнозах зарезервировано #{reserved} ЗБ." if reserved.positive?
+        message = "Недостаточно золотых баллов: доступно #{[ balance - reserved, 0 ].max}, для списания нужно #{-amount.to_i}."
+        message += " В нерассчитанных прогнозах зарезервировано золотых баллов: #{reserved}." if reserved.positive?
         raise Error, message
       end
     end

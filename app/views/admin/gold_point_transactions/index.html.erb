@@ -6,5 +6,5 @@
 <% if @users.empty? %><tr><td colspan="3" class="empty">Участники пока не добавлены.</td></tr><% end %></tbody></table></div>
 <h2 class="section-heading">Журнал сезона</h2>
 <div class="table-wrap"><table><thead><tr><th scope="col">Дата</th><th scope="col">Участник</th><th scope="col">Сумма</th><th scope="col">Основание</th></tr></thead><tbody>
-<% @transactions.each do |tx| %><tr><td><%= moscow_time(tx.created_at) %></td><td><%= tx.user.nickname %></td><td class="numeric"><%= tx.amount %></td><td><%= tx.note %></td></tr><% end %>
+<% @transactions.each do |tx| %><tr><td><%= moscow_time(tx.created_at) %></td><td><%= tx.user.nickname %></td><td class="numeric"><%= tx.amount %></td><td><%= gold_note(tx) %></td></tr><% end %>
 <% if @transactions.empty? %><tr><td colspan="4" class="empty">Операций пока нет.</td></tr><% end %></tbody></table></div>

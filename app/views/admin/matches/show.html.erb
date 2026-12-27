@@ -8,7 +8,7 @@
 <div class="actions"><%= link_to "Удаление матча: посмотреть последствия", deletion_admin_match_path(@match), class: "button button-danger" %></div>
 
 <h2 class="section-heading">Прогнозы участников</h2>
-<div class="table-wrap"><table><thead><tr><th scope="col">Участник</th><th scope="col">HT</th><th scope="col">FT</th><th scope="col">ЗБ</th><th scope="col">Изменён</th></tr></thead><tbody>
+<div class="table-wrap"><table><thead><tr><th scope="col">Участник</th><th scope="col">HT</th><th scope="col">FT</th><th scope="col">Золотые баллы</th><th scope="col">Изменён</th></tr></thead><tbody>
 <% @match.forecasts.includes(:user).order(updated_at: :asc).each do |forecast| %><tr><td><strong><%= forecast.user.nickname %></strong></td><td class="numeric"><%= match_score(forecast.match, forecast.halftime_roma, forecast.halftime_opponent) %></td><td class="numeric"><%= match_score(forecast.match, forecast.fulltime_roma, forecast.fulltime_opponent) %></td><td class="numeric"><%= forecast.gold_points_stake %></td><td><%= moscow_time(forecast.updated_at) %></td></tr><% end %>
 <% if @match.forecasts.empty? %><tr><td colspan="5" class="empty">Прогнозов пока нет.</td></tr><% end %>
 </tbody></table></div>
